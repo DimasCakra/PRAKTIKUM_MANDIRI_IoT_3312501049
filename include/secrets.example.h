@@ -1,0 +1,5 @@
+#define WIFI_SSID   "isi_nama_wifi"
+#define WIFI_PASS   "isi_password_wifi"
+#define BROKER_IP   "192.168.x.x"
+#define MQTT_USER   "isi_username"
+#define MQTT_PASS   "isi_password"

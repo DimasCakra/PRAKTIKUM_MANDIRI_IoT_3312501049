@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pemantau Suara (MQTT)</title>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<style>
+  body { font-family: sans-serif; text-align: center; margin: 20px; }
+  .besar { font-size: 3rem; font-weight: bold; }
+  button { font-size: 1.1rem; padding: 10px 18px; margin: 6px; cursor: pointer; }
+  #status { color: gray; font-weight: bold; }
+</style>
+</head>
+<body>
+  <h1>Pemantau Kejadian Suara (MQTT)</h1>
+  <p id="status">Menghubungkan ke broker...</p>
+  <p>Jumlah kejadian<br><span class="besar" id="jumlah">0</span></p>
+  <p>Suara terakhir<br><b id="suara">-</b></p>
+  <hr>
+  <h3>Kendali LED (ESP32)</h3>
+  <button onclick="kirim('STAR')">Tampilkan Bintang</button>
+  <button onclick="kirim('OFF')">Matikan</button>
+
+  <script src="config.js"></script>
+  <script>
+    const TOPIC_SUARA = "polibatam/if316/3312501049/suara"; // diterima dari ESP32
+    const TOPIC_LED   = "polibatam/if316/3312501049/led";   // dikirim ke ESP32
+
+    const statusEl = document.getElementById("status");
+    const jumlahEl = document.getElementById("jumlah");
+    const suaraEl  = document.getElementById("suara");
+
+    const client = mqtt.connect(MQTT_CONFIG.url, {
+      username: MQTT_CONFIG.username,
+      password: MQTT_CONFIG.password,
+      reconnectPeriod: 2000
+    });
+
+    client.on("connect", () => {
+      statusEl.style.color = "green";
+      statusEl.textContent = "Tersambung ke broker";
+      client.subscribe(TOPIC_SUARA, (err) => {
+        if (err) {
+          statusEl.style.color = "red";
+          statusEl.textContent = "Gagal subscribe topik suara";
+        }
+      });
+    });
+
+    client.on("message", (topic, payload) => {
+      if (topic !== TOPIC_SUARA) return;
+      try {
+        const data = JSON.parse(payload.toString());
+        if (typeof data.jumlah !== "undefined") jumlahEl.textContent = data.jumlah;
+        if (typeof data.suara !== "undefined") suaraEl.textContent = data.suara ? "Ada" : "Tidak";
+      } catch (e) {
+        console.warn("Payload bukan JSON valid:", payload.toString());
+      }
+    });
+
+    client.on("error", (err) => {
+      statusEl.style.color = "red";
+      statusEl.textContent = "Error koneksi / autentikasi: " + err.message;
+    });
+
+    client.on("offline", () => {
+      statusEl.style.color = "orange";
+      statusEl.textContent = "Terputus dari broker (mencoba sambung ulang...)";
+    });
+
+    function kirim(perintah) {
+      if (!client.connected) {
+        statusEl.style.color = "red";
+        statusEl.textContent = "Belum tersambung ke broker, perintah tidak terkirim";
+        return;
+      }
+      client.publish(TOPIC_LED, perintah);
+    }
+  </script>
+</body>
+</html>

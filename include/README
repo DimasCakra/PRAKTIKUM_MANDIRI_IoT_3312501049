@@ -1,0 +1,40 @@
+# Sistem Pemantau Suara & Kendali LED Berbasis MQTT Aman
+
+Tugas Mandiri Mata Kuliah Pilihan 1 (IoT) — Program Studi D3 Teknik Informatika, Politeknik Negeri Batam.
+
+## Identitas Mahasiswa
+* **Nama:** Dimas Cakra Surya Ananta
+* **NIM:** 3312501049
+* **Kelas:** IF3C - PAGI
+
+## Deskripsi Proyek
+Proyek ini mengamankan komunikasi IoT berbasis protokol MQTT menggunakan **broker privat Eclipse Mosquitto** dengan autentikasi *username* dan *password* (`allow_anonymous false`). Sistem terdiri dari:
+1. **Perangkat Keras (ESP32):** Membaca deteksi suara dari sensor suara (`GPIO 22`), mengirim jumlah kejadian suara ke dashboard web, dan menampilkan pola bintang pada LED Matrix MAX7219 (`DIN: 23`, `CLK: 18`, `CS: 5`).
+2. **Broker Privat (Mosquitto):** Melayani koneksi MQTT standar pada port `1883` dan WebSockets pada port `9002` dengan validasi berkas `passwd`.
+3. **Web Dashboard (`index.html`):** Memantau jumlah kejadian suara secara *real-time* serta mengendalikan LED Matrix (`STAR` / `OFF`).
+
+## Topik MQTT
+* `polibatam/if316/3312501049/suara` — ESP32 mempublikasikan status dan jumlah deteksi suara dalam format JSON (`{"suara":true,"jumlah":N}`).
+* `polibatam/if316/3312501049/led` — Web dashboard mengirim perintah kendali LED (`STAR` atau `OFF`) ke ESP32.
+
+## Struktur Berkas & Keamanan Kredensial
+Kredensial asli tidak disimpan di dalam kode utama maupun diunggah ke repositori GitHub (diabaikan melalui `.gitignore`):
+* `src/main.cpp` — Kode utama ESP32.
+* `src/secrets.example.h` — Contoh konfigurasi kredensial Wi-Fi/MQTT untuk ESP32 (salin menjadi `secrets.h`).
+* `web/index.html` — Antarmuka dashboard pemantau dan kendali LED.
+* `web/config.example.js` — Contoh konfigurasi URL WebSocket dan akun MQTT untuk web (salin menjadi `config.js`).
+* `mosquitto/mosquitto.conf` — Konfigurasi listener (`1883` & `9002`) serta autentikasi broker privat.
+
+## Cara Menjalankan
+### 1. Siapkan & Jalankan Broker Mosquitto
+* Buat file password menggunakan `mosquitto_passwd` (contoh username `user1`).
+* Jalankan broker Mosquitto di jaringan lokal dengan port `1883` (MQTT) dan `9002` (WebSockets) aktif serta `allow_anonymous false`.
+* Pastikan port `1883` dan `9002` diizinkan pada firewall jika perangkat lain di jaringan Wi-Fi yang sama ingin terhubung.
+
+### 2. Atur Kredensial
+* Salin `src/secrets.example.h` menjadi `src/secrets.h`, lalu isi SSID/password Wi-Fi, IPv4 laptop broker, username, dan password MQTT.
+* Salin `web/config.example.js` menjadi `web/config.js`, lalu isi `url` (`ws://<IP_BROKER>:9002`), `username`, dan `password`.
+
+### 3. Jalankan ESP32 dan Dashboard Web
+* Upload kode ke ESP32 hingga muncul status tersambung ke Wi-Fi dan broker MQTT.
+* Buka `web/index.html` di browser (pada jaringan Wi-Fi yang sama), tunggu hingga status menunjukkan **Tersambung ke broker**, lalu uji deteksi suara dan tombol **Tampilkan Bintang** / **Matikan**.
